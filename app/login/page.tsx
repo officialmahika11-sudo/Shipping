@@ -1,0 +1,96 @@
+'use client'
+export const dynamic = 'force-dynamic'
+import { useState } from 'react'
+import { useRouter } from 'next/navigation'
+import Link from 'next/link'
+import { createClient } from '@/lib/supabase'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { toast } from 'sonner'
+import { Loader2, ArrowLeft } from 'lucide-react'
+
+export default function LoginPage() {
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [loading, setLoading] = useState(false)
+  const router = useRouter()
+  const supabase = createClient()
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setLoading(true)
+    await supabase.auth.signOut()
+    const { error } = await supabase.auth.signInWithPassword({ email, password })
+    if (error) {
+      if (error.message.toLowerCase().includes('confirm')) {
+        toast.error('Please confirm your email first — check your inbox.')
+      } else {
+        toast.error('Invalid email or password.')
+      }
+    } else {
+      toast.success('Welcome back!')
+      router.push('/dashboard')
+    }
+    setLoading(false)
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-950 flex items-center justify-center p-4">
+      <div className="w-full max-w-sm space-y-4">
+        <Link href="/" className="flex items-center gap-2 text-slate-400 hover:text-white text-sm transition-colors">
+          <ArrowLeft className="h-4 w-4" /> Back to home
+        </Link>
+        <div className="text-center space-y-1">
+          <div className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-cyan-400 to-blue-600 mb-2">
+            <span className="text-white font-bold text-xl">L</span>
+          </div>
+          <h1 className="text-white text-xl font-bold">Laxmi Group</h1>
+          <p className="text-slate-400 text-sm">Business Suite</p>
+        </div>
+        <Card className="bg-slate-900 border-slate-700">
+          <CardHeader className="space-y-1">
+            <CardTitle className="text-white text-lg">Sign in</CardTitle>
+            <CardDescription className="text-slate-400">Enter your credentials to access the dashboard</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleLogin} className="space-y-4">
+              <div className="space-y-1.5">
+                <Label className="text-slate-300 text-sm">Email</Label>
+                <Input
+                  type="email"
+                  value={email}
+                  onChange={e => setEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  required
+                  className="bg-slate-800 border-slate-600 text-white placeholder:text-slate-500"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-slate-300 text-sm">Password</Label>
+                <Input
+                  type="password"
+                  value={password}
+                  onChange={e => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  required
+                  className="bg-slate-800 border-slate-600 text-white placeholder:text-slate-500"
+                />
+              </div>
+              <Button type="submit" disabled={loading} className="w-full bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold">
+                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Sign in'}
+              </Button>
+            </form>
+            <p className="text-center text-sm text-slate-500 mt-4">
+              No account?{' '}
+              <Link href="/signup" className="text-cyan-400 hover:text-cyan-300">
+                Request access
+              </Link>
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  )
+}
